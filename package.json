@@ -1,0 +1,21 @@
+{
+  "name": "postcard-cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "postcard-ingest": "src/index.ts"
+  },
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "ingest": "bun run src/index.ts ingest",
+    "scan": "bun run src/index.ts scan"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0"
+  }
+}
