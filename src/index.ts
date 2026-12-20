@@ -33,13 +33,10 @@ const ACQUISITION_METHOD_OPTIONS: Array<{
   { value: "gifted", label: "Gifted" },
 ];
 
-const CURRENCY_OPTIONS = [
-  { value: "", label: "None" },
-  ...Object.entries(CURRENCIES).map(([code, name]) => ({
-    value: code,
-    label: `${code} - ${name}`,
-  })),
-];
+const CURRENCY_OPTIONS = Object.entries(CURRENCIES).map(([code, name]) => ({
+  value: code,
+  label: `${code} - ${name}`,
+}));
 
 const HELP = `
 postcard-ingest — scan and ingest a postcard into the collection
@@ -124,9 +121,9 @@ function validateDate(value: string): string | undefined {
 
 function validatePrice(value: string): string | undefined {
   const v = value.trim();
-  if (v === "") return undefined;
+  if (v === "") return "Price is required";
   const n = Number(v);
-  if (!Number.isFinite(n) || n < 0) return "Enter a non-negative number";
+  if (!Number.isFinite(n) || n <= 0) return "Enter a number greater than 0";
   return undefined;
 }
 
@@ -290,20 +287,18 @@ async function ingestFlow() {
     let currency: string | null = null;
     if (acquisitionMethod === "bought") {
       const priceInput = await text({
-        message: "Price (optional)",
+        message: "Price",
         placeholder: "e.g. 2.50",
         validate(value) {
           return validatePrice(value ?? "");
         },
       });
       if (isCancel(priceInput)) return cancel("Cancelled");
-      const trimmedPrice = priceInput.trim();
-      price = trimmedPrice === "" ? null : Number(trimmedPrice);
+      price = Number(priceInput.trim());
 
       const currencyCode = await autocomplete({
         message: "Currency",
         options: CURRENCY_OPTIONS,
-        initialValue: "",
         placeholder: "Type to search currencies...",
         maxItems: 8,
         filter(search, option) {
@@ -313,7 +308,7 @@ async function ingestFlow() {
         },
       });
       if (isCancel(currencyCode)) return cancel("Cancelled");
-      currency = currencyCode === "" ? null : String(currencyCode);
+      currency = String(currencyCode);
     }
 
     const acquisitionMethodLabel =
