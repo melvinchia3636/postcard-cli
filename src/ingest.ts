@@ -11,7 +11,9 @@ export interface IngestPayload {
   size: string;
   material: string;
   acquiredDate: string;
-  location: unknown;
+  isLocation: boolean;
+  location?: unknown | null;
+  topic?: string | null;
   acquisitionLocation?: unknown | null;
   acquisitionMethod?: AcquisitionMethod | null;
   price?: number | null;
@@ -34,7 +36,13 @@ export async function ingestPostcard(payload: IngestPayload): Promise<IngestResu
   form.append("size", payload.size);
   form.append("material", payload.material);
   form.append("acquired_date", payload.acquiredDate);
-  form.append("location", JSON.stringify(payload.location));
+  form.append("is_location", payload.isLocation ? "true" : "false");
+  if (payload.location !== undefined && payload.location !== null) {
+    form.append("location", JSON.stringify(payload.location));
+  }
+  if (payload.topic) {
+    form.append("topic", payload.topic);
+  }
   if (payload.acquisitionLocation !== undefined && payload.acquisitionLocation !== null) {
     form.append("acquisition_location", JSON.stringify(payload.acquisitionLocation));
   }

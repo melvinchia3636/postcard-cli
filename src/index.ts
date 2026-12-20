@@ -257,9 +257,29 @@ async function ingestFlow() {
     });
     if (isCancel(acquiredDate)) return cancel("Cancelled");
 
-    // 5. Location (debounced Google Places autocomplete)
-    const location: PlaceLocation | null = await promptLocation();
-    if (location === null) return cancel("Cancelled");
+    // 5. Subject: location or topic
+    const isLocation = await confirm({
+      message: "Does this postcard represent a location?",
+      initialValue: true,
+    });
+    if (isCancel(isLocation)) return cancel("Cancelled");
+
+    let location: PlaceLocation | null = null;
+    let topic: string | null = null;
+    if (isLocation) {
+      location = await promptLocation();
+      if (location === null) return cancel("Cancelled");
+    } else {
+      const topicInput = await text({
+        message: "Topic",
+        placeholder: "e.g. Architecture",
+        validate(value) {
+          return (value ?? "").trim() === "" ? "Topic is required" : undefined;
+        },
+      });
+      if (isCancel(topicInput)) return cancel("Cancelled");
+      topic = String(topicInput).trim();
+    }
 
     // 6. Optional place of acquisition
     const addAcquisitionLocation = await confirm({
@@ -322,8 +342,12 @@ async function ingestFlow() {
       `Size:        ${size}`,
       `Material:    ${material}`,
       `Acquired:    ${String(acquiredDate).trim()}`,
-      `Location:    ${location.name}, ${location.formattedAddress}`,
-      `             ${location.location.latitude}, ${location.location.longitude}`,
+      ...(isLocation && location
+        ? [
+            `Location:    ${location.name}, ${location.formattedAddress}`,
+            `             ${location.location.latitude}, ${location.location.longitude}`,
+          ]
+        : [`Topic:       ${topic}`]),
       `Method:      ${acquisitionMethodLabel}`,
       ...(acquisitionLocation
         ? [
@@ -354,7 +378,9 @@ async function ingestFlow() {
         size: String(size),
         material: String(material),
         acquiredDate: String(acquiredDate).trim(),
+        isLocation,
         location,
+        topic,
         acquisitionLocation,
         acquisitionMethod,
         price,
